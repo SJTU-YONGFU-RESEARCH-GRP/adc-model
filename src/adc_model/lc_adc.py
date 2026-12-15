@@ -15,6 +15,7 @@ zero loop delay, continuous-time timestamps) and non-ideal operation:
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 
 import numpy as np
 from numpy.typing import NDArray
@@ -48,6 +49,7 @@ class LcAdcConfig:
     dac_mismatch_seed: int = 404
     dac_settling_tau_s: float = 0.0
     oversample_factor: int = 32
+    timer_quant_mode: str = "round"
 
     def __post_init__(self) -> None:
         if self.hysteresis_lsb < 0.0:
@@ -67,6 +69,9 @@ class LcAdcConfig:
             raise ValueError(msg)
         if self.oversample_factor < 2:
             msg = f"oversample_factor must be >= 2, got {self.oversample_factor}"
+            raise ValueError(msg)
+        if self.timer_quant_mode not in ("round", "ceil"):
+            msg = f"timer_quant_mode must be 'round' or 'ceil', got {self.timer_quant_mode!r}"
             raise ValueError(msg)
 
 
@@ -178,7 +183,10 @@ def _run_lc_loop(
                 t_cross = max(t_step_start, t_prev + frac * (t_cur - t_prev))
                 t_rec = t_cross + cfg.loop_delay_s
                 if cfg.timer_lsb_s > 0.0:
-                    t_rec = round(t_rec / cfg.timer_lsb_s) * cfg.timer_lsb_s
+                    if cfg.timer_quant_mode == "ceil":
+                        t_rec = math.ceil(t_rec / cfg.timer_lsb_s - 1e-12) * cfg.timer_lsb_s
+                    else:
+                        t_rec = round(t_rec / cfg.timer_lsb_s) * cfg.timer_lsb_s
 
                 code_prev = code
                 code += 1
@@ -187,10 +195,16 @@ def _run_lc_loop(
                 busy_until = t_cross + cfg.loop_delay_s
                 t_step_start = busy_until
 
-                ev_times.append(t_rec)
-                ev_codes.append(code)
-                ev_vals.append(0.5 * (float(levels[code_prev]) + float(levels[code])))
-                ev_dirs.append(1)
+                v_ev = 0.5 * (float(levels[code_prev]) + float(levels[code]))
+                if cfg.timer_lsb_s > 0.0 and cfg.timer_quant_mode == "ceil" and ev_times and abs(t_rec - ev_times[-1]) < 1e-15:
+                    ev_codes[-1] = code
+                    ev_vals[-1] = v_ev
+                    ev_dirs[-1] = 1
+                else:
+                    ev_times.append(t_rec)
+                    ev_codes.append(code)
+                    ev_vals.append(v_ev)
+                    ev_dirs.append(1)
             elif last_dir <= 0 and err_cur <= -thresh_mag and code > 0:
                 last_dir = -1
                 denom = err_cur - err_prev
@@ -199,7 +213,10 @@ def _run_lc_loop(
                 t_cross = max(t_step_start, t_prev + frac * (t_cur - t_prev))
                 t_rec = t_cross + cfg.loop_delay_s
                 if cfg.timer_lsb_s > 0.0:
-                    t_rec = round(t_rec / cfg.timer_lsb_s) * cfg.timer_lsb_s
+                    if cfg.timer_quant_mode == "ceil":
+                        t_rec = math.ceil(t_rec / cfg.timer_lsb_s - 1e-12) * cfg.timer_lsb_s
+                    else:
+                        t_rec = round(t_rec / cfg.timer_lsb_s) * cfg.timer_lsb_s
 
                 code_prev = code
                 code -= 1
@@ -208,10 +225,16 @@ def _run_lc_loop(
                 busy_until = t_cross + cfg.loop_delay_s
                 t_step_start = busy_until
 
-                ev_times.append(t_rec)
-                ev_codes.append(code)
-                ev_vals.append(0.5 * (float(levels[code_prev]) + float(levels[code])))
-                ev_dirs.append(-1)
+                v_ev = 0.5 * (float(levels[code_prev]) + float(levels[code]))
+                if cfg.timer_lsb_s > 0.0 and cfg.timer_quant_mode == "ceil" and ev_times and abs(t_rec - ev_times[-1]) < 1e-15:
+                    ev_codes[-1] = code
+                    ev_vals[-1] = v_ev
+                    ev_dirs[-1] = -1
+                else:
+                    ev_times.append(t_rec)
+                    ev_codes.append(code)
+                    ev_vals.append(v_ev)
+                    ev_dirs.append(-1)
             else:
                 break
 
