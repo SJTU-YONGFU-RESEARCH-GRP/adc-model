@@ -1,0 +1,96 @@
+// Discrete-time 1st/2nd-order oversampling Delta-Sigma (ΔΣ) ADC modulator.
+
+`include "constants.vams"
+`include "disciplines.vams"
+
+(* compact_module *)
+(* instance_parameter_list = {ORDER, OSR, BITS, VREFP, VREFN, GAIN, OFFSET_V, SIGMA_THERMAL, NOISE_SEED} *)
+module sigma_delta_adc(vin, clk, v_code, vdd, vss);
+
+    input vin, clk, vdd, vss;
+    electrical vin, clk, vdd, vss;
+    output v_code;
+    electrical v_code;
+
+    parameter integer ORDER = 2 from [1:2];
+    parameter integer OSR = 64 from [2:4096];
+    parameter integer BITS = 1 from [1:8];
+    parameter real VREFP = 1.0;
+    parameter real VREFN = 0.0;
+    parameter real GAIN = 1.0;
+    parameter real OFFSET_V = 0.0;
+    parameter real SIGMA_THERMAL = 0.0;
+    parameter integer NOISE_SEED = 1;
+
+    parameter real TD = 0;
+    parameter real TR = 1p;
+    parameter real TF = 1p;
+
+    real vcm, vfs, half_fs;
+    real x1, x2, u_prev, y_prev;
+    real v_eff, u_curr, v_q, y_curr, v_out;
+    real sum_u, n_therm;
+    integer max_code, code_int, ki, rseed, sample_idx;
+
+    analog begin
+        @(initial_step) begin
+            vcm = 0.5 * (VREFP + VREFN);
+            vfs = VREFP - VREFN;
+            half_fs = 0.5 * vfs;
+            max_code = (1 << BITS) - 1;
+            x1 = 0.0;
+            x2 = 0.0;
+            u_prev = 0.0;
+            y_prev = 0.0;
+            v_out = vcm;
+            sample_idx = 0;
+        end
+
+        @(cross(V(clk) - 0.5 * (V(vdd) + V(vss)), +1)) begin
+            v_eff = GAIN * V(vin) + OFFSET_V;
+            if (SIGMA_THERMAL > 0.0) begin
+                sum_u = 0.0;
+                for (ki = 0; ki < 12; ki = ki + 1) begin
+                    rseed = NOISE_SEED + sample_idx * 13 + ki;
+                    sum_u = sum_u + (($random(rseed) & 65535) / 65535.0);
+                end
+                n_therm = SIGMA_THERMAL * (sum_u - 6.0);
+                v_eff = v_eff + n_therm;
+            end
+
+            u_curr = (v_eff - vcm) / half_fs;
+
+            if (ORDER == 1) begin
+                x1 = x1 + (u_prev - y_prev);
+                v_q = x1;
+            end else begin
+                x1 = x1 + 0.5 * (u_prev - y_prev);
+                x2 = x2 + x1 - 0.5 * y_prev;
+                v_q = 2.0 * x2;
+            end
+
+            if (BITS == 1) begin
+                if (v_q >= 0.0) begin
+                    code_int = 1;
+                    y_curr = 1.0;
+                end else begin
+                    code_int = 0;
+                    y_curr = -1.0;
+                end
+            end else begin
+                code_int = floor(0.5 * (v_q + 1.0) * max_code + 0.5);
+                if (code_int < 0) code_int = 0;
+                if (code_int > max_code) code_int = max_code;
+                y_curr = 2.0 * (code_int / (max_code * 1.0)) - 1.0;
+            end
+
+            u_prev = u_curr;
+            y_prev = y_curr;
+            v_out = vcm + half_fs * y_curr;
+            sample_idx = sample_idx + 1;
+        end
+
+        V(v_code) <+ transition(v_out, TD, TR, TF);
+    end
+
+endmodule

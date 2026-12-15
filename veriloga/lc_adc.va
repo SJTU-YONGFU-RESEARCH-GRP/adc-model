@@ -1,0 +1,115 @@
+// Behavioral Level-Crossing (LC) ADC with feedback DAC mismatch, hysteresis,
+// asynchronous loop propagation delay, and DAC settling.
+
+`include "constants.vams"
+`include "disciplines.vams"
+
+(* compact_module *)
+(* instance_parameter_list = {BITS, VREFP, VREFN, GAIN, OFFSET_V, HYSTERESIS_LSB, LOOP_DELAY_S, DAC_MISMATCH_SIGMA, DAC_MISMATCH_SEED, DAC_SETTLING_TAU_S, SIGMA_THERMAL, NOISE_SEED} *)
+module lc_adc(vin, v_code, event_pulse, vdd, vss);
+
+    input vin, vdd, vss;
+    electrical vin, vdd, vss;
+    output v_code, event_pulse;
+    electrical v_code, event_pulse;
+
+    parameter integer BITS = 8 from [2:12];
+    parameter real VREFP = 1.0;
+    parameter real VREFN = 0.0;
+    parameter real GAIN = 1.0;
+    parameter real OFFSET_V = 0.0;
+
+    parameter real HYSTERESIS_LSB = 0.0;
+    parameter real LOOP_DELAY_S = 0.0;
+    parameter real DAC_MISMATCH_SIGMA = 0.0;
+    parameter integer DAC_MISMATCH_SEED = 404;
+    parameter real DAC_SETTLING_TAU_S = 0.0;
+
+    parameter real SIGMA_THERMAL = 0.0;
+    parameter integer NOISE_SEED = 1;
+
+    parameter real TR = 1p;
+    parameter real TF = 1p;
+    parameter real CROSS_TIME_TOL = 1e-12;
+
+    real levels[0:4095];
+    real vfs, lsb, thresh_mag, v_eff, v_dac_target, v_err;
+    real busy_until, sum_u, step_val, step_sum, tr_eff, pulse_val;
+    integer max_code, num_codes, code_int, ki, rseed, event_idx, rng_seed;
+
+    analog begin
+        @(initial_step) begin
+            num_codes = 1 << BITS;
+            max_code = num_codes - 1;
+            vfs = VREFP - VREFN;
+            lsb = vfs / max_code;
+            thresh_mag = (0.5 + HYSTERESIS_LSB) * lsb;
+            busy_until = -1.0;
+            event_idx = 0;
+            pulse_val = 0.0;
+
+            step_sum = 0.0;
+            levels[0] = VREFN;
+            for (ki = 0; ki < max_code; ki = ki + 1) begin
+                step_val = 1.0;
+                if (DAC_MISMATCH_SIGMA > 0.0) begin
+                    sum_u = 0.0;
+                    for (rseed = 0; rseed < 12; rseed = rseed + 1) begin
+                        rng_seed = DAC_MISMATCH_SEED + ki * 17 + rseed;
+                        sum_u = sum_u + (($random(rng_seed) & 65535) / 65535.0);
+                    end
+                    step_val = 1.0 + DAC_MISMATCH_SIGMA * (sum_u - 6.0);
+                    if (step_val < 0.1) step_val = 0.1;
+                end
+                step_sum = step_sum + step_val;
+                levels[ki + 1] = step_sum;
+            end
+            for (ki = 1; ki <= max_code; ki = ki + 1) begin
+                levels[ki] = VREFN + (levels[ki] / step_sum) * vfs;
+            end
+
+            v_eff = GAIN * V(vin) + OFFSET_V;
+            code_int = floor((v_eff - VREFN) / lsb + 0.5);
+            if (code_int < 0) code_int = 0;
+            if (code_int > max_code) code_int = max_code;
+            v_dac_target = levels[code_int];
+        end
+
+        v_eff = GAIN * V(vin) + OFFSET_V;
+        if (SIGMA_THERMAL > 0.0) begin
+            sum_u = 0.0;
+            for (rseed = 0; rseed < 12; rseed = rseed + 1) begin
+                rng_seed = NOISE_SEED + event_idx * 13 + rseed;
+                sum_u = sum_u + (($random(rng_seed) & 65535) / 65535.0);
+            end
+            v_eff = v_eff + SIGMA_THERMAL * (sum_u - 6.0);
+        end
+
+        v_err = v_eff - V(v_code);
+
+        @(cross(v_err - thresh_mag, +1, CROSS_TIME_TOL)) begin
+            if ($abstime >= busy_until && code_int < max_code) begin
+                code_int = code_int + 1;
+                v_dac_target = levels[code_int];
+                busy_until = $abstime + LOOP_DELAY_S;
+                event_idx = event_idx + 1;
+                pulse_val = V(vdd);
+            end
+        end
+
+        @(cross(v_err + thresh_mag, -1, CROSS_TIME_TOL)) begin
+            if ($abstime >= busy_until && code_int > 0) begin
+                code_int = code_int - 1;
+                v_dac_target = levels[code_int];
+                busy_until = $abstime + LOOP_DELAY_S;
+                event_idx = event_idx + 1;
+                pulse_val = V(vss);
+            end
+        end
+
+        tr_eff = (DAC_SETTLING_TAU_S > 0.0) ? (2.2 * DAC_SETTLING_TAU_S) : TR;
+        V(v_code) <+ transition(v_dac_target, LOOP_DELAY_S, tr_eff, tr_eff);
+        V(event_pulse) <+ transition(pulse_val, 0.0, TR, TF);
+    end
+
+endmodule

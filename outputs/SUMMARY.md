@@ -1,7 +1,7 @@
 # ADC Batch Simulation Summary
 
-Generated: 2026-06-07 15:19:36 UTC
-Output root: `/home/yongfu/proj/circuit-calibration/adc-calibration/model/adc-model/outputs`
+Generated: 2026-12-14 01:52:47 UTC
+Output root: `/data1/yongfu/proj/lc-adc-lab/models/adc-model/outputs`
 Reference engine: `python`
 Relative tolerance: 2.0%
 

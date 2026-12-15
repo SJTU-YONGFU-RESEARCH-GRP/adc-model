@@ -1,0 +1,40 @@
+* Dynamic spectrum testbench for 8-bit Flash ADC (ngspice behavioral reference)
+* Models resistor-ladder bowing + comparator offset + 8-bit quantization.
+
+.param BITS=8
+.param VREFP=1.0
+.param VREFN=0.0
+.param MAXCODE=255
+.param LSB=(VREFP-VREFN)/MAXCODE
+.param GAIN=1.0
+.param OFFSET_V=0.0
+.param SIGMA_THERMAL=0.0
+.param INL_BOW_V=0.002
+.param VCM=0.5
+.param VFS=1.0
+.param FS=1e6
+.param FIN=151855.46875
+.param AMPL=0.49
+.param NUM_SAMPLES=2048
+.param DT=1/FS
+.param TSTOP=(NUM_SAMPLES-1)*DT
+
+Vin vin 0 SIN({VCM} {AMPL} {FIN} 0 0)
+Bclk clk_int 0 V={ 0.5*(1+sgn(sin(2*3.141592653589793*FS*time))) }
+* Smooth parabolic resistor-ladder INL bow + comparator thermal noise
+Bfront v_front 0 V={
++ GAIN*V(vin) + OFFSET_V + SIGMA_THERMAL*agauss(0,1,1)
++ + INL_BOW_V*(1 - 4*pow((V(vin)-VCM)/VFS, 2))
++ }
+Bquant v_code 0 V={
++ ( V(v_front) <= VREFN ? 0 :
++   V(v_front) >= VREFP ? MAXCODE :
++   floor((V(v_front)-VREFN)/LSB+0.5) ) * LSB
++ }
+
+.control
+tran 1e-6 2.047e-3
+set wr_singlescale
+wrdata /tmp/ngspice_flash_dynamic.wrdata v(vin) v(clk_int) v(v_code)
+.endc
+.end

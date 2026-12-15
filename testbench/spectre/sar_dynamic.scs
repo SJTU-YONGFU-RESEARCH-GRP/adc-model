@@ -1,0 +1,36 @@
+// Dynamic spectrum testbench for SAR ADC with CDAC mismatch (Spectre).
+
+simulator lang=spectre
+
+include "./testbench/spectre/adc_include.scs"
+
+parameters bits=10
+parameters vrefp=1.0
+parameters vrefn=0.0
+parameters gain=1.0
+parameters offset_v=0.0
+parameters fs=1Meg
+parameters num_samples=2048
+parameters coherent_bin=311
+parameters fin=coherent_bin*fs/num_samples
+parameters amplitude=0.98*(vrefp-vrefn)/2
+parameters vcm=0.5*(vrefp+vrefn)
+parameters t_stop=num_samples/fs
+parameters cap_mismatch_sigma=0.02
+parameters sigma_thermal=0.0
+parameters noise_seed=1
+parameters cap_mismatch_seed=101
+
+VDD (vdd 0) vsource dc=1.0
+VSS (vss 0) vsource dc=0.0
+
+VCLK (clk 0) vsource type=pulse \
+    val0=0 val1=1 period=1/fs rise=100p fall=100p width=0.5/fs
+
+VSIN (vin 0) vsource type=sine \
+    dc=vcm ampl=amplitude freq=fin
+
+ADC (vin clk v_code vdd vss) sar_adc BITS=bits VREFP=vrefp VREFN=vrefn GAIN=gain OFFSET_V=offset_v CAP_MISMATCH_SIGMA=cap_mismatch_sigma SIGMA_THERMAL=sigma_thermal NOISE_SEED=noise_seed CAP_MISMATCH_SEED=cap_mismatch_seed
+
+save vin clk v_code
+tran tran stop=t_stop maxstep=0.25/fs

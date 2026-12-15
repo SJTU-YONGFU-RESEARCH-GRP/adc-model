@@ -1,0 +1,113 @@
+// Behavioral Pipelined ADC with inter-stage residue amplifier gain error.
+
+`include "constants.vams"
+`include "disciplines.vams"
+
+(* compact_module *)
+(* instance_parameter_list = {BITS, BITS_PER_STAGE, VREFP, VREFN, GAIN, OFFSET_V, STAGE_GAIN_ERROR_SIGMA, SIGMA_THERMAL, NOISE_SEED, PIPELINE_SEED} *)
+module pipeline_adc(vin, clk, v_code, vdd, vss);
+
+    input vin, clk, vdd, vss;
+    electrical vin, clk, vdd, vss;
+    output v_code;
+    electrical v_code;
+
+    parameter integer BITS = 10 from [4:20];
+    parameter integer BITS_PER_STAGE = 2 from [1:8];
+    parameter real VREFP = 1.0;
+    parameter real VREFN = 0.0;
+    parameter real GAIN = 1.0;
+    parameter real OFFSET_V = 0.0;
+    parameter real STAGE_GAIN_ERROR_SIGMA = 0.0;
+    parameter real SIGMA_THERMAL = 0.0;
+    parameter integer NOISE_SEED = 1;
+    parameter integer PIPELINE_SEED = 202;
+
+    parameter real TD = 0;
+    parameter real TR = 1p;
+    parameter real TF = 1p;
+
+    integer stage_bits[0:19];
+    real stage_gain_err[0:19];
+    integer num_stages;
+    real vfs, lsb, v_eff, residue_norm, total_code, bit_weight, scaled, v_sub_dac, gain_s;
+    real sum_u, n_therm;
+    integer max_code, num_codes, code_int, d_s, levels, s_idx, rem, ki, rseed, sample_idx;
+
+    analog begin
+        @(initial_step) begin
+            max_code = (1 << BITS) - 1;
+            num_codes = max_code + 1;
+            vfs = VREFP - VREFN;
+            lsb = vfs / max_code;
+            sample_idx = 0;
+
+            rem = BITS;
+            num_stages = 0;
+            while (rem > BITS_PER_STAGE) begin
+                stage_bits[num_stages] = BITS_PER_STAGE;
+                rem = rem - BITS_PER_STAGE;
+                num_stages = num_stages + 1;
+            end
+            stage_bits[num_stages] = rem;
+            num_stages = num_stages + 1;
+
+            for (s_idx = 0; s_idx < num_stages; s_idx = s_idx + 1) begin
+                stage_gain_err[s_idx] = 0.0;
+                if (STAGE_GAIN_ERROR_SIGMA > 0.0 && s_idx < num_stages - 1) begin
+                    sum_u = 0.0;
+                    for (ki = 0; ki < 12; ki = ki + 1) begin
+                        rseed = PIPELINE_SEED + s_idx * 19 + ki;
+                        sum_u = sum_u + (($random(rseed) & 65535) / 65535.0);
+                    end
+                    stage_gain_err[s_idx] = STAGE_GAIN_ERROR_SIGMA * (sum_u - 6.0);
+                end
+            end
+        end
+
+        @(cross(V(clk) - 0.5 * (V(vdd) + V(vss)), +1)) begin
+            v_eff = GAIN * V(vin) + OFFSET_V;
+            if (SIGMA_THERMAL > 0.0) begin
+                sum_u = 0.0;
+                for (ki = 0; ki < 12; ki = ki + 1) begin
+                    rseed = NOISE_SEED + sample_idx * 13 + ki;
+                    sum_u = sum_u + (($random(rseed) & 65535) / 65535.0);
+                end
+                n_therm = SIGMA_THERMAL * (sum_u - 6.0);
+                v_eff = v_eff + n_therm;
+            end
+
+            residue_norm = (v_eff - VREFN) / vfs * max_code + 0.5;
+            if (residue_norm < 0.0) residue_norm = 0.0;
+            if (residue_norm > num_codes - 1.0e-12) residue_norm = num_codes - 1.0e-12;
+            residue_norm = residue_norm / num_codes;
+
+            total_code = 0.0;
+            bit_weight = num_codes * 1.0;
+
+            for (s_idx = 0; s_idx < num_stages; s_idx = s_idx + 1) begin
+                levels = (1 << stage_bits[s_idx]);
+                bit_weight = bit_weight / levels;
+                scaled = residue_norm * levels;
+                d_s = floor(scaled);
+                if (d_s < 0) d_s = 0;
+                if (d_s >= levels) d_s = levels - 1;
+                total_code = total_code + d_s * bit_weight;
+
+                if (s_idx < num_stages - 1) begin
+                    v_sub_dac = (d_s * 1.0) / levels;
+                    gain_s = levels * (1.0 + stage_gain_err[s_idx]);
+                    residue_norm = (residue_norm - v_sub_dac) * gain_s;
+                end
+            end
+
+            code_int = floor(total_code);
+            if (code_int < 0) code_int = 0;
+            if (code_int > max_code) code_int = max_code;
+            sample_idx = sample_idx + 1;
+        end
+
+        V(v_code) <+ transition(code_int * lsb, TD, TR, TF);
+    end
+
+endmodule

@@ -1,6 +1,6 @@
 # ADC Simulation Summary
 
-Generated: 2026-06-07 15:15:45 UTC
+Generated: 2026-12-14 01:48:51 UTC
 
 Behavioral simulation of `configurable_adc` with static INL/DNL and dynamic FFT analysis.
 

@@ -1,8 +1,8 @@
 # Spectre simulation log: static_inl_dnl.scs
-Generated: 2026-06-07 15:15:46 UTC
-Spectre run directory: /home/yongfu/proj/circuit-calibration/adc-calibration/model/adc-model/outputs/spectre/logs
-Command: spectre /home/yongfu/proj/circuit-calibration/adc-calibration/model/adc-model/outputs/spectre/logs/netlists/static_inl_dnl.scs -format nutascii -raw /home/yongfu/proj/circuit-calibration/adc-calibration/model/adc-model/outputs/spectre/logs/static_inl_dnl.nutascii
-Raw output: /home/yongfu/proj/circuit-calibration/adc-calibration/model/adc-model/outputs/spectre/logs/static_inl_dnl.nutascii
+Generated: 2026-12-14 01:48:52 UTC
+Spectre run directory: /data1/yongfu/proj/lc-adc-lab/models/adc-model/outputs/spectre/logs
+Command: spectre /data1/yongfu/proj/lc-adc-lab/models/adc-model/outputs/spectre/logs/netlists/static_inl_dnl.scs -format nutascii -raw /data1/yongfu/proj/lc-adc-lab/models/adc-model/outputs/spectre/logs/static_inl_dnl.nutascii
+Raw output: /data1/yongfu/proj/lc-adc-lab/models/adc-model/outputs/spectre/logs/static_inl_dnl.nutascii
 
 Spectre (R) Circuit Simulator
 Version 24.1.0.167.isr2 64bit -- 28 Nov 2024
@@ -14,79 +14,80 @@ Copyright (C) 1989-2024 Cadence Design Systems, Inc. All rights reserved
 Includes RSA BSAFE(R) Cryptographic or Security Protocol Software from RSA
         Security, Inc.
 
-User: yongfu   Host: river   HostID: 7F0100   PID: 4075631
-Memory  available: 300.6174 GB  physical: 405.0724 GB
+User: yongfu   Host: hurricane   HostID: 7F0100   PID: 1744268
+Memory  available: 306.9518 GB  physical: 405.0706 GB
 Linux   : Red Hat Enterprise Linux release 9.7 (Plow)
 CPU Type: Intel(R) Xeon(R) CPU E5-2678 v3 @ 2.50GHz
         Socket: Processors [Frequency] (Hyperthreaded Processor)
-        0:       0 [2899.9] ( 24 ),  1 [2899.7] ( 25 ),  2 [2899.4] ( 26 )
-                 3 [2899.7] ( 27 ),  4 [2899.7] ( 28 ),  5 [2899.7] ( 29 )
-                 6 [2899.8] ( 30 ),  7 [3300.0] ( 31 ),  8 [2899.8] ( 32 )
-                 9 [2899.3] ( 33 ), 10 [2899.7] ( 34 ), 11 [2899.7] ( 35 )
-        1:      12 [3300.0] ( 36 ), 13 [3300.0] ( 37 ), 14 [2900.6] ( 38 )
-                15 [2899.7] ( 39 ), 16 [3300.0] ( 40 ), 17 [2900.1] ( 41 )
-                18 [2899.9] ( 42 ), 19 [2899.7] ( 43 ), 20 [2899.7] ( 44 )
-                21 [2899.7] ( 45 ), 22 [2899.7] ( 46 ), 23 [2899.9] ( 47 )
+        0:       0 [2905.1] ( 24 ),  1 [3300.0] ( 25 ),  2 [3300.0] ( 26 )
+                 3 [2989.2] ( 27 ),  4 [3151.4] ( 28 ),  5 [3151.3] ( 29 )
+                 6 [3300.0] ( 30 ),  7 [3300.0] ( 31 ),  8 [3300.0] ( 32 )
+                 9 [3300.0] ( 33 ), 10 [3001.0] ( 34 ), 11 [3300.0] ( 35 )
+        1:      12 [3300.0] ( 36 ), 13 [3300.0] ( 37 ), 14 [3061.1] ( 38 )
+                15 [2990.2] ( 39 ), 16 [3300.0] ( 40 ), 17 [3300.0] ( 41 )
+                18 [3033.6] ( 42 ), 19 [3300.0] ( 43 ), 20 [3300.0] ( 44 )
+                21 [3300.0] ( 45 ), 22 [3096.3] ( 46 ), 23 [3300.0] ( 47 )
         
-System load averages (1min, 5min, 15min) : 36.6 %, 37.1 %, 35.1 %
+System load averages (1min, 5min, 15min) : 19.3 %, 17.0 %, 17.1 %
 Hyperthreading is enabled
 
 
 Simulating
-        `/home/yongfu/proj/circuit-calibration/adc-calibration/model/adc-model/outputs/spectre/logs/netlists/static_inl_dnl.scs'
-        on river at 11:15:46 PM, Sun Jun 7, 2026 (process id: 4075631).
+        `/data1/yongfu/proj/lc-adc-lab/models/adc-model/outputs/spectre/logs/netlists/static_inl_dnl.scs'
+        on hurricane at 9:48:52 AM, Mon Dec 14, 2026 (process id: 1744268).
 Current working directory:
-        /home/yongfu/proj/circuit-calibration/adc-calibration/model/adc-model/outputs/spectre/logs
+        /data1/yongfu/proj/lc-adc-lab/models/adc-model/outputs/spectre/logs
 Command line:
     /eda/cadence/SPECTRE241/tools/bin/spectre -64  \
-        /home/yongfu/proj/circuit-calibration/adc-calibration/model/adc-model/outputs/spectre/logs/netlists/static_inl_dnl.scs
+        /data1/yongfu/proj/lc-adc-lab/models/adc-model/outputs/spectre/logs/netlists/static_inl_dnl.scs
         \
         -format nutascii -raw  \
        
-        /home/yongfu/proj/circuit-calibration/adc-calibration/model/adc-model/outputs/spectre/logs/static_inl_dnl.nutascii
+        /data1/yongfu/proj/lc-adc-lab/models/adc-model/outputs/spectre/logs/static_inl_dnl.nutascii
 Licensing Information:
-[23:15:46.080297] Configured Lic search path (24.01-s002):
-        /eda/cadence/license.dat
+[09:48:52.178657] Configured Lic search path (24.01-s002):
+        /eda/license/cadence.dat
 
 Licensing Information:
-[23:15:46.441162] Periodic Lic check successful
+[09:48:53.077665] Periodic Lic check successful
 
 Reading file: 
-        /home/yongfu/proj/circuit-calibration/adc-calibration/model/adc-model/outputs/spectre/logs/netlists/static_inl_dnl.scs
+        /data1/yongfu/proj/lc-adc-lab/models/adc-model/outputs/spectre/logs/netlists/static_inl_dnl.scs
+Reading link:  /eda
 Reading file: 
-        /eda/cadence/SPECTRE241/tools.lnx86/spectre/etc/configs/spectre.cfg
+        /data1/eda/eda/cadence/SPECTRE241/tools.lnx86/spectre/etc/configs/spectre.cfg
 Reading file: 
-        /home/yongfu/proj/circuit-calibration/adc-calibration/model/adc-model/outputs/spectre/logs/netlists/configurable_adc.va
+        /data1/yongfu/proj/lc-adc-lab/models/adc-model/outputs/spectre/logs/netlists/configurable_adc.va
 Reading file: 
-        /eda/cadence/SPECTRE241/tools.lnx86/spectre/etc/ahdl/constants.vams
+        /data1/eda/eda/cadence/SPECTRE241/tools.lnx86/spectre/etc/ahdl/constants.vams
 Reading file: 
-        /eda/cadence/SPECTRE241/tools.lnx86/spectre/etc/ahdl/disciplines.vams
+        /data1/eda/eda/cadence/SPECTRE241/tools.lnx86/spectre/etc/ahdl/disciplines.vams
 Reading file: 
-        /home/yongfu/proj/circuit-calibration/adc-calibration/model/adc-model/outputs/spectre/logs/netlists/dnl_profile.inc
+        /data1/yongfu/proj/lc-adc-lab/models/adc-model/outputs/spectre/logs/netlists/dnl_profile.inc
 Reading file: 
-        /home/yongfu/proj/circuit-calibration/adc-calibration/model/adc-model/outputs/spectre/logs/netlists/edge_noise.inc
+        /data1/yongfu/proj/lc-adc-lab/models/adc-model/outputs/spectre/logs/netlists/edge_noise.inc
 
 Notice from spectre during AHDL read-in.
-    "/home/yongfu/proj/circuit-calibration/adc-calibration/model/adc-model/outputs/spectre/logs/netlists/configurable_adc.va",
+    "/data1/yongfu/proj/lc-adc-lab/models/adc-model/outputs/spectre/logs/netlists/configurable_adc.va",
         line 19:  Module configurable_adc is a compact model. As a result, it
         has been optimized automatically for better performance. For more
         information on compact models, refer to the Cadence Verilog-A Language
         Reference manual.
 
-Time for NDB Parsing: CPU = 1.4614 s, elapsed = 1.03149 s.
-Time accumulated: CPU = 1.56001 s, elapsed = 1.03149 s.
-Peak resident memory used = 269 Mbytes.
+Time for NDB Parsing: CPU = 1.51373 s, elapsed = 1.08385 s.
+Time accumulated: CPU = 1.62042 s, elapsed = 1.08385 s.
+Peak resident memory used = 292 Mbytes.
 
 Existing shared object for module configurable_adc is up to date.
 Installed compiled interface for configurable_adc.
-Time for Elaboration: CPU = 32.45 ms, elapsed = 16.542 ms.
-Time accumulated: CPU = 1.59261 s, elapsed = 1.04817 s.
-Peak resident memory used = 274 Mbytes.
+Time for Elaboration: CPU = 31.979 ms, elapsed = 16.0851 ms.
+Time accumulated: CPU = 1.65258 s, elapsed = 1.10012 s.
+Peak resident memory used = 298 Mbytes.
 
 
-Time for EDB Visiting: CPU = 1.997 ms, elapsed = 1.00493 ms.
-Time accumulated: CPU = 1.59578 s, elapsed = 1.04936 s.
-Peak resident memory used = 275 Mbytes.
+Time for EDB Visiting: CPU = 2.037 ms, elapsed = 1.04499 ms.
+Time accumulated: CPU = 1.65478 s, elapsed = 1.10132 s.
+Peak resident memory used = 299 Mbytes.
 
 
 Notice from spectre during topology check.
@@ -114,9 +115,9 @@ Output statements:
            .measure 0     
                save 1     
 
-Time for parsing: CPU = 6.361 ms, elapsed = 3.38197 ms.
-Time accumulated: CPU = 1.60223 s, elapsed = 1.05283 s.
-Peak resident memory used = 278 Mbytes.
+Time for parsing: CPU = 15.613 ms, elapsed = 7.66301 ms.
+Time accumulated: CPU = 1.6705 s, elapsed = 1.10909 s.
+Peak resident memory used = 302 Mbytes.
 
 ~~~~~~~~~~~~~~~~~~~~~~
 Pre-Simulation Summary
@@ -126,7 +127,7 @@ Pre-Simulation Summary
 ****************************************************
 Transient Analysis `tran': time = (0 s -> 16.384 ms)
 ****************************************************
-DC simulation time: CPU = 2.354 ms, elapsed = 1.36399 ms.
+DC simulation time: CPU = 2.06 ms, elapsed = 1.14989 ms.
 Important parameter values:
     start = 0 s
     outputstart = 0 s
@@ -175,37 +176,39 @@ Post-Transient Simulation Summary
 
 
 During simulation, the CPU load for active processors is :
-         0 (14.5 %)      1 (24.6 %)      2 (42.8 %)      3 (58.4 %)
-         4 (32.8 %)      5 (9.0 %)       6 (68.6 %)      7 (25.9 %)
-         8 (32.3 %)      9 (21.9 %)     10 (60.6 %)     11 (22.3 %)
-        12 (42.6 %)     13 (38.8 %)     14 (36.6 %)     15 (34.8 %)
-        16 (43.4 %)     17 (57.7 %)     18 (59.8 %)     19 (30.0 %)
-        20 (37.7 %)     21 (47.3 %)     22 (51.6 %)     23 (47.3 %)
-        24 (7.5 %)      25 (29.9 %)     26 (10.5 %)     27 (9.9 %)
-        28 (62.0 %)     29 (69.3 %)     30 (7.8 %)      31 (41.1 %)
-        32 (33.9 %)     33 (78.7 %)     34 (15.5 %)     35 (78.5 %)
-        36 (22.5 %)     37 (16.8 %)     38 (11.6 %)     39 (46.2 %)
-        40 (42.5 %)     41 (19.4 %)     42 (14.0 %)     43 (44.5 %)
-        44 (24.6 %)     45 (35.8 %)     46 (33.3 %)     47 (18.6 %)
-        Total: 1715.6%
-Initial condition solution time: CPU = 2.425 ms, elapsed = 1.43409 ms.
-Intrinsic tran analysis time:    CPU = 143.102 s, elapsed = 139.732 s.
-Total time required for tran analysis `tran': CPU = 143.105 s (2m  23.1s),
-        elapsed = 139.734 s (2m  19.7s), util. = 102%.
-Time accumulated: CPU = 144.74 s (2m  24.7s), elapsed = 140.81 s (2m  20.8s).
-Peak resident memory used = 278 Mbytes.
+         0 (9.3 %)       1 (20.0 %)      2 (4.9 %)       3 (4.7 %)
+         4 (76.3 %)      5 (3.9 %)       6 (14.2 %)      7 (4.8 %)
+         8 (7.5 %)       9 (41.1 %)     10 (4.7 %)      11 (5.6 %)
+        12 (12.1 %)     13 (14.1 %)     14 (15.8 %)     15 (14.9 %)
+        16 (21.2 %)     17 (6.0 %)      18 (10.9 %)     19 (14.5 %)
+        20 (6.8 %)      21 (15.8 %)     22 (6.5 %)      23 (13.3 %)
+        24 (5.2 %)      25 (40.6 %)     26 (4.3 %)      27 (4.0 %)
+        28 (16.6 %)     29 (98.7 %)     30 (4.2 %)      31 (4.8 %)
+        32 (6.3 %)      33 (11.7 %)     34 (3.9 %)      35 (5.0 %)
+        36 (10.3 %)     37 (12.0 %)     38 (12.2 %)     39 (9.0 %)
+        40 (8.5 %)      41 (81.7 %)     42 (9.6 %)      43 (8.2 %)
+        44 (6.3 %)      45 (9.5 %)      46 (9.2 %)      47 (9.8 %)
+        Total: 740.6%
+Initial condition solution time: CPU = 2.136 ms, elapsed = 1.22595 ms.
+Intrinsic tran analysis time:    CPU = 139.165 s, elapsed = 140.652 s.
+Total time required for tran analysis `tran': CPU = 139.168 s (2m  19.2s),
+        elapsed = 140.654 s (2m  20.7s), util. = 98.9%.
+Time accumulated: CPU = 140.867 s (2m  20.9s), elapsed = 141.784 s (2m 
+        21.8s).
+Peak resident memory used = 302 Mbytes.
 
 Licensing Information:
 Lic Summary:
-[23:18:07.001240] cdslmd servers: /eda/cadence/license.dat
-[23:18:07.016552] Feature usage summary:
-[23:18:07.249415]   Virtuoso_Spectre  
+[09:51:14.001232] cdslmd servers: /eda/license/cadence.dat
+[09:51:14.016544] Feature usage summary:
+[09:51:14.521279]   Virtuoso_Spectre  
 
 
-Aggregate audit (11:18:07 PM, Sun Jun 7, 2026):
-Time used: CPU = 145 s (2m  24.7s), elapsed = 145 s (2m  24.7s), util. = 100%.
-Time spent in licensing: elapsed = 259 ms.
-Peak memory used = 277 Mbytes.
-Simulation started at: 11:15:46 PM, Sun Jun 7, 2026, ended at: 11:18:07 PM, Sun
-        Jun 7, 2026, with elapsed time (wall clock): 145 s (2m  24.7s).
+Aggregate audit (9:51:14 AM, Mon Dec 14, 2026):
+Time used: CPU = 141 s (2m  20.9s), elapsed = 142 s (2m  21.8s), util. =
+        99.3%.
+Time spent in licensing: elapsed = 323 ms.
+Peak memory used = 300 Mbytes.
+Simulation started at: 9:48:52 AM, Mon Dec 14, 2026, ended at: 9:51:14 AM, Mon
+        Dec 14, 2026, with elapsed time (wall clock): 142 s (2m  21.8s).
 spectre completes with 0 errors, 0 warnings, and 3 notices.

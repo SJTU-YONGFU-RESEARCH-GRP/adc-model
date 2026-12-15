@@ -2,3 +2,6 @@
 // Path is relative to the repository root when Spectre is launched from there.
 
 ahdl_include "./veriloga/configurable_adc.va"
+ahdl_include "./veriloga/sigma_delta_adc.va"
+ahdl_include "./veriloga/sar_adc.va"
+ahdl_include "./veriloga/pipeline_adc.va"

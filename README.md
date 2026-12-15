@@ -413,6 +413,46 @@ Install without dev dependencies:
 ./scripts/install_python.sh --no-dev
 ```
 
+## Supported ADC Architectures
+
+| Architecture | Model (Python) | Verilog-A | ngspice / Spectre | Key Non-Idealities Modeled |
+| --- | --- | --- | --- | --- |
+| **Generic Nyquist** | [`src/adc_model/model.py`](src/adc_model/model.py) | [`veriloga/configurable_adc.va`](veriloga/configurable_adc.va) | Both | Gain/offset, thermal noise, aperture jitter, A2/A3 nonlinearity, per-code DNL spread (4–20 bits) |
+| **SAR (Nyquist)** | [`src/adc_model/sar.py`](src/adc_model/sar.py) | [`veriloga/sar_adc.va`](veriloga/sar_adc.va) | Both | Binary-weighted CDAC capacitor mismatch (`cap_mismatch_sigma`), shared analog front-end (4–20 bits) |
+| **Pipelined (Nyquist)** | [`src/adc_model/pipeline.py`](src/adc_model/pipeline.py) | [`veriloga/pipeline_adc.va`](veriloga/pipeline_adc.va) | Both | Multi-stage residue amplifier gain error (`stage_gain_error_sigma`), sub-DAC mismatch (4–20 bits) |
+| **Flash (Nyquist)** | [`src/adc_model/flash.py`](src/adc_model/flash.py) | [`veriloga/flash_adc.va`](veriloga/flash_adc.va) | Both | Resistor-ladder mismatch (`resistor_mismatch_sigma`), comparator offset (`comparator_offset_sigma_lsb`), ones-counter encoding (2–12 bits) |
+| **Oversampling ΔΣ** | [`src/adc_model/sigma_delta.py`](src/adc_model/sigma_delta.py) | [`veriloga/sigma_delta_adc.va`](veriloga/sigma_delta_adc.va) | Spectre | 1st/2nd-order discrete-time noise shaping, OSR in-band SNDR, `sinc` decimation |
+
+## Multi-Architecture Benchmarks & Verification Matrix
+
+### 1. Architecture & 6–20 Bit Cross-Engine Benchmark
+
+Compares Nyquist, SAR, Pipelined, and Oversampling ΔΣ (OSR sweep) and sweeps **6, 8, 10, 12, 14, 16, 18, 20 bits** under **ideal** and **non-ideal** conditions across **Python**, **ngspice**, and **Cadence Spectre** (see [`outputs/benchmarks/BENCHMARK.md`](outputs/benchmarks/BENCHMARK.md)):
+
+```bash
+PYTHONPATH=src python3.12 scripts/run_benchmarks.py --output-dir outputs/benchmarks
+```
+
+![Architecture Comparison](outputs/benchmarks/architecture_comparison.svg)
+
+![Oversampling Ratio Sweep](outputs/benchmarks/osr_sweep.svg)
+
+![6-20 Bit Resolution Sweep](outputs/benchmarks/bits_sweep.svg)
+
+![Cross-Engine Parity](outputs/benchmarks/engine_cross_benchmark.svg)
+
+### 2. 71-Case Verification Matrix
+
+Validates Nyquist, SAR, Pipelined (6–20 bits), Flash (6–12 bits), and ΔΣ (OSR = 32 / 64 / 128, 1-bit & 3-bit quantizers) across `ideal` vs `non_ideal` conditions in [`outputs/matrix/VERIFICATION_MATRIX.md`](outputs/matrix/VERIFICATION_MATRIX.md):
+
+```bash
+PYTHONPATH=src python3.12 scripts/run_verification_matrix.py --output-dir outputs/matrix
+```
+
+![Resolution Scaling](outputs/matrix/resolution_scaling.svg)
+
+![Sigma-Delta Verification Matrix](outputs/matrix/sigma_delta_matrix.svg)
+
 ## License
 
 Licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). See [LICENSE](LICENSE).
