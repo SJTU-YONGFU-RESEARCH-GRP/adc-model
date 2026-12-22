@@ -1,4 +1,8 @@
-outputs/
+outputs/**/logs/
+outputs/**/*.nutascii
+outputs/**/*.raw
+outputs/**/*.wrdata
+outputs/**/*.csv
 __pycache__/
 *.pyc
 .pytest_cache/
