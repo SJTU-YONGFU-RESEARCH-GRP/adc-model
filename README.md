@@ -444,7 +444,7 @@ adc-model/
 └── tests/                         # pytest suite
 ```
 
-Simulation outputs (CSV waveforms, SVG figures, logs, rendered netlists) are written to `--output-dir` and are gitignored under `outputs/`. Spectre AHDL debris (`status`, `*.ahdlSimDB/` in the repo root) is listed in `.gitignore` and cleaned when using the Python Spectre driver.
+Simulation outputs (SVG figures, Markdown reports, and JSON summaries) are tracked under `outputs/`, while heavy simulator debris (`outputs/**/logs/`, `*.csv`, `*.nutascii`, `*.raw`, `*.wrdata`, `status`, `*.ahdlSimDB/`) is listed in `.gitignore` and cleaned when using the Python Spectre driver.
 
 ## Development
 
