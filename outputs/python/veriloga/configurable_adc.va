@@ -20,7 +20,7 @@ module configurable_adc(vin, clk, v_code, vdd, vss);
     output v_code;
     electrical v_code;
 
-    parameter integer BITS = 10 from [4:16];
+    parameter integer BITS = 10 from [4:20];
     parameter real VREFP = 1.0;
     parameter real VREFN = 0.0;
 

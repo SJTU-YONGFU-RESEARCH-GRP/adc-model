@@ -212,9 +212,9 @@ def plot_inl_dnl(
     *,
     title: str | None = None,
 ) -> None:
-    """Plot DNL and INL versus code and save as SVG."""
+    """Plot DNL and INL versus code as separate standalone SVGs (1 plot per image)."""
     apply_rcparams()
-    fig, axes = plt.subplots(2, 1, figsize=(11, 7.5), sharex=True)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
 
     stride = downsample_stride(len(result.codes))
     x_plot = result.codes[::stride]
@@ -224,7 +224,8 @@ def plot_inl_dnl(
     dnl_ymin, dnl_ymax = _data_ylim(dnl_plot)
     inl_ymin, inl_ymax = _data_ylim(inl_plot)
 
-    axes[0].plot(
+    fig, ax_dnl = plt.subplots(figsize=(11, 5.0))
+    ax_dnl.plot(
         x_plot,
         dnl_plot,
         color=LINE_COLORS["dnl"],
@@ -236,20 +237,26 @@ def plot_inl_dnl(
         markeredgewidth=1.0,
         label="DNL",
     )
-    axes[0].set_ylabel("DNL (LSB)", fontsize=LABEL_SIZE)
-    axes[0].set_ylim(dnl_ymin, dnl_ymax)
-    axes[0].set_title(
-        title or f"Static linearity ({cfg.bits}-bit ADC)",
+    ax_dnl.set_xlabel("Code", fontsize=LABEL_SIZE)
+    ax_dnl.set_ylabel("DNL (LSB)", fontsize=LABEL_SIZE)
+    ax_dnl.set_ylim(dnl_ymin, dnl_ymax)
+    ax_dnl.set_title(
+        title or f"Static DNL ({cfg.bits}-bit ADC)",
         fontsize=TITLE_SIZE,
     )
-    axes[0].legend(fontsize=9, loc="upper right")
-    apply_style(axes[0])
+    ax_dnl.legend(fontsize=9, loc="upper right")
+    apply_style(ax_dnl)
+    fig.tight_layout()
+    fig.savefig(output_path, format="svg")
+    plt.close(fig)
 
-    axes[1].plot(
+    inl_path = output_path.with_name(f"{output_path.stem}_inl{output_path.suffix}")
+    fig, ax_inl = plt.subplots(figsize=(11, 5.0))
+    ax_inl.plot(
         x_plot,
         inl_plot,
-        color=LINE_COLORS["inl"],
-        linewidth=LINEWIDTH_SECONDARY,
+        color=LINE_COLORS["dnl"],
+        linewidth=LINEWIDTH_MAIN,
         marker="o",
         markersize=4,
         markevery=max(stride // 2, 1),
@@ -257,13 +264,15 @@ def plot_inl_dnl(
         markeredgewidth=1.0,
         label="INL",
     )
-    axes[1].set_xlabel("Code", fontsize=LABEL_SIZE)
-    axes[1].set_ylabel("INL (LSB)", fontsize=LABEL_SIZE)
-    axes[1].set_ylim(inl_ymin, inl_ymax)
-    axes[1].legend(fontsize=9, loc="upper right")
-    apply_style(axes[1])
-
+    ax_inl.set_xlabel("Code", fontsize=LABEL_SIZE)
+    ax_inl.set_ylabel("INL (LSB)", fontsize=LABEL_SIZE)
+    ax_inl.set_ylim(inl_ymin, inl_ymax)
+    ax_inl.set_title(
+        f"Static INL ({cfg.bits}-bit ADC)",
+        fontsize=TITLE_SIZE,
+    )
+    ax_inl.legend(fontsize=9, loc="upper right")
+    apply_style(ax_inl)
     fig.tight_layout()
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(output_path, format="svg")
+    fig.savefig(inl_path, format="svg")
     plt.close(fig)

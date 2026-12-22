@@ -301,9 +301,13 @@ Running `./scripts/run_all_simulations.sh` (output under `outputs/`) with ngspic
 
 All metrics are within the **2.0% tolerance** vs `python` (`outputs/SUMMARY.md`). `Fin` is the coherent bin default: `997 × fs / 8192` at `fs = 1 MHz`.
 
-##### Default-Noise Static INL / DNL
+##### Default-Noise Static DNL
 
-![Static INL/DNL](outputs/python/inl_dnl.svg)
+![Static DNL](outputs/python/inl_dnl.svg)
+
+##### Default-Noise Static INL
+
+![Static INL](outputs/python/inl_dnl_inl.svg)
 
 ##### Default-Noise Dynamic Spectrum (FFT)
 
@@ -494,11 +498,15 @@ PYTHONPATH=src python3.12 scripts/run_benchmarks.py --output-dir outputs/benchma
 
 ![Architecture Comparison](outputs/benchmarks/architecture_comparison.svg)
 
-![Static Linearity Comparison](outputs/benchmarks/linearity_comparison.svg)
+![Static DNL Comparison](outputs/benchmarks/linearity_comparison.svg)
+
+![Static INL Comparison](outputs/benchmarks/linearity_comparison_inl.svg)
 
 ![Oversampling Ratio Sweep](outputs/benchmarks/osr_sweep.svg)
 
-![6-20 Bit Resolution Sweep](outputs/benchmarks/bits_sweep.svg)
+![6-20 Bit SNDR Sweep](outputs/benchmarks/bits_sweep.svg)
+
+![6-20 Bit ENOB Sweep](outputs/benchmarks/bits_sweep_enob.svg)
 
 ![Cross-Engine Parity](outputs/benchmarks/engine_cross_benchmark.svg)
 

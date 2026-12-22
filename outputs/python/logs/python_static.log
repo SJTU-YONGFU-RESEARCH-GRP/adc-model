@@ -1,6 +1,6 @@
 # Python simulation log: static_inl_dnl
-Generated: 2026-12-14 01:48:30 UTC
-Python: 3.12.12
+Generated: 2026-12-22 17:27:22 UTC
+Python: 3.12.14
 Engine: Python behavioral model (matches veriloga/configurable_adc.va)
 
 Verilog-A reference: configurable_adc.va

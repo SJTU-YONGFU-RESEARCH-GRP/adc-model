@@ -211,15 +211,15 @@ def _plot_linearity_comparison(
     pipe_lin: tuple[np.ndarray, np.ndarray],
     output_path: Path,
 ) -> None:
-    """Plot INL/DNL signatures for SAR (CDAC mismatch) vs Pipelined (gain error)."""
+    """Plot INL/DNL signatures as separate standalone SVGs (1 plot per image)."""
     apply_rcparams()
-    fig, (ax_dnl, ax_inl) = plt.subplots(2, 1, figsize=(11, 7.5), sharex=True)
 
     sar_dnl, sar_inl = sar_lin
     pipe_dnl, pipe_inl = pipe_lin
     codes = np.arange(len(sar_dnl))
     stride = downsample_stride(len(codes))
 
+    fig, ax_dnl = plt.subplots(figsize=(11, 5.0))
     ax_dnl.plot(
         codes[::stride],
         sar_dnl[::stride],
@@ -235,11 +235,17 @@ def _plot_linearity_comparison(
         alpha=0.85,
         label="Pipelined (1% stage gain error)",
     )
+    ax_dnl.set_xlabel("Output Code", fontsize=LABEL_SIZE)
     ax_dnl.set_ylabel("DNL (LSB)", fontsize=LABEL_SIZE)
-    ax_dnl.set_title("Static Linearity Signatures: SAR vs. Pipelined", fontsize=TITLE_SIZE)
+    ax_dnl.set_title("Static DNL Signatures: SAR vs. Pipelined", fontsize=TITLE_SIZE)
     ax_dnl.legend(fontsize=9, loc="upper left")
     apply_style(ax_dnl)
+    fig.tight_layout()
+    fig.savefig(output_path, format="svg")
+    plt.close(fig)
 
+    inl_path = output_path.with_name(f"{output_path.stem}_inl{output_path.suffix}")
+    fig, ax_inl = plt.subplots(figsize=(11, 5.0))
     ax_inl.plot(
         codes[::stride],
         sar_inl[::stride],
@@ -257,11 +263,11 @@ def _plot_linearity_comparison(
     )
     ax_inl.set_xlabel("Output Code", fontsize=LABEL_SIZE)
     ax_inl.set_ylabel("INL (LSB)", fontsize=LABEL_SIZE)
+    ax_inl.set_title("Static INL Signatures: SAR vs. Pipelined", fontsize=TITLE_SIZE)
     ax_inl.legend(fontsize=9, loc="upper left")
     apply_style(ax_inl)
-
     fig.tight_layout()
-    fig.savefig(output_path, format="svg")
+    fig.savefig(inl_path, format="svg")
     plt.close(fig)
 
 
@@ -410,9 +416,8 @@ def _plot_bits_sweep(
     rows: list[CrossEngineRow],
     output_path: Path,
 ) -> None:
-    """Plot SNDR and ENOB vs resolution (6..20 bits) across engines and conditions."""
+    """Plot SNDR and ENOB vs resolution (6..20 bits) as separate standalone SVGs."""
     apply_rcparams()
-    fig, (ax_sndr, ax_enob) = plt.subplots(1, 2, figsize=(13.2, 5.2))
 
     bits_vals = sorted({r.bits for r in rows})
     engines = list(dict.fromkeys(r.engine for r in rows))
@@ -423,11 +428,13 @@ def _plot_bits_sweep(
     }
     eng_markers = {"python": "o", "ngspice": "s", "spectre": "^"}
 
-    # Theoretical ideal quantization line: SNDR = 6.02*N + 1.76
     theo_sndr = [6.02 * b + 1.76 for b in bits_vals]
+
+    fig_s, ax_sndr = plt.subplots(figsize=(11, 5.0))
     ax_sndr.plot(
         bits_vals, theo_sndr, color="#555555", linestyle=":", linewidth=2.0, label="Ideal 6.02N+1.76"
     )
+    fig_e, ax_enob = plt.subplots(figsize=(11, 5.0))
     ax_enob.plot(
         bits_vals, bits_vals, color="#555555", linestyle=":", linewidth=2.0, label="Ideal ENOB = N"
     )
@@ -461,23 +468,26 @@ def _plot_bits_sweep(
                 label=label,
             )
 
-    ax_sndr.set_title("SNDR vs. Resolution (6–20 Bits)", fontsize=TITLE_SIZE - 2)
+    ax_sndr.set_title("SNDR vs. Resolution (6–20 Bits)", fontsize=TITLE_SIZE)
     ax_sndr.set_xlabel("Resolution (bits)", fontsize=LABEL_SIZE)
     ax_sndr.set_ylabel("SNDR (dB)", fontsize=LABEL_SIZE)
     ax_sndr.set_xticks(bits_vals)
-    ax_sndr.legend(fontsize=7.5, loc="upper left")
+    ax_sndr.legend(fontsize=8.5, loc="upper left")
     apply_style(ax_sndr)
+    fig_s.tight_layout()
+    fig_s.savefig(output_path, format="svg")
+    plt.close(fig_s)
 
-    ax_enob.set_title("ENOB vs. Resolution (6–20 Bits)", fontsize=TITLE_SIZE - 2)
+    enob_path = output_path.with_name(f"{output_path.stem}_enob{output_path.suffix}")
+    ax_enob.set_title("ENOB vs. Resolution (6–20 Bits)", fontsize=TITLE_SIZE)
     ax_enob.set_xlabel("Resolution (bits)", fontsize=LABEL_SIZE)
     ax_enob.set_ylabel("ENOB (bits)", fontsize=LABEL_SIZE)
     ax_enob.set_xticks(bits_vals)
-    ax_enob.legend(fontsize=7.5, loc="upper left")
+    ax_enob.legend(fontsize=8.5, loc="upper left")
     apply_style(ax_enob)
-
-    fig.tight_layout()
-    fig.savefig(output_path, format="svg")
-    plt.close(fig)
+    fig_e.tight_layout()
+    fig_e.savefig(enob_path, format="svg")
+    plt.close(fig_e)
 
 
 def _plot_cross_engine_deltas(
