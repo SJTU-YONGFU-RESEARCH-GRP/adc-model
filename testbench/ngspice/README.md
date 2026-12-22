@@ -1,5 +1,10 @@
 # ngspice testbenches
 
+[![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-green?logo=creativecommons&logoColor=white)](https://creativecommons.org/licenses/by/4.0/)
+[![ngspice](https://img.shields.io/badge/ngspice-36+-blueviolet)](https://ngspice.sourceforge.io/)
+[![Model](https://img.shields.io/badge/model-behavioral%20B--sources-00599C)](#signal-chain-aligned-with-python--verilog-a)
+[![Testbenches](https://img.shields.io/badge/testbenches-5-orange)](#available-netlists)
+
 Open-source SPICE simulations for the configurable ADC using native ngspice
 behavioral sources (B-devices).
 
@@ -37,6 +42,17 @@ When you run `--ngspice`, the driver renders parameterized netlists into
   code dwell (`samples_per_code`, effective **16** when noise is enabled).
 - Dynamic: edge-aligned export on a uniform `1/fs` grid (matches Python/Spectre FFT
   length). Ideal dynamic runs stop at `v_nl` and quantize in Python like Spectre.
+
+## Available netlists
+
+| Netlist | Architecture / Testbench |
+| --- | --- |
+| `static_inl_dnl.cir` | Generic Nyquist static ramp INL/DNL |
+| `dynamic_spectrum.cir` | Generic Nyquist coherent dynamic FFT |
+| `sar_dynamic.cir` | SAR ADC dynamic FFT (CDAC mismatch) |
+| `pipeline_dynamic.cir` | Pipelined ADC dynamic FFT (stage gain error) |
+| `flash_dynamic.cir` | Flash ADC dynamic FFT (ladder/comparator mismatch) |
+| `adc_behavioral.inc` | Shared behavioral ADC block template |
 
 ## Prerequisites
 

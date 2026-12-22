@@ -1,8 +1,25 @@
 # Spectre testbenches
 
+[![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-green?logo=creativecommons&logoColor=white)](https://creativecommons.org/licenses/by/4.0/)
+[![Cadence Spectre](https://img.shields.io/badge/simulator-Cadence%20Spectre-2ea44f)](#prerequisites)
+[![Verilog-A](https://img.shields.io/badge/HDL-Verilog--A%20%2F%20AHDL-00599C)](#prerequisites)
+[![Testbenches](https://img.shields.io/badge/testbenches-6-orange)](#available-netlists)
+
 ## Single-channel (`configurable_adc`)
 
 Verilog-A simulations for `configurable_adc` using Cadence Spectre.
+
+## Available netlists
+
+| Netlist | Architecture / Testbench |
+| --- | --- |
+| `static_inl_dnl.scs` | Generic Nyquist static ramp INL/DNL |
+| `dynamic_spectrum.scs` | Generic Nyquist coherent dynamic FFT |
+| `sar_dynamic.scs` | SAR ADC dynamic FFT (`veriloga/sar_adc.va`) |
+| `pipeline_dynamic.scs` | Pipelined ADC dynamic FFT (`veriloga/pipeline_adc.va`) |
+| `flash_dynamic.scs` | Flash ADC dynamic FFT (`veriloga/flash_adc.va`) |
+| `sigma_delta_dynamic.scs` | Oversampling ΔΣ dynamic FFT (`veriloga/sigma_delta_adc.va`) |
+| `adc_include.scs` | Shared Verilog-A include helper |
 
 ## Prerequisites
 

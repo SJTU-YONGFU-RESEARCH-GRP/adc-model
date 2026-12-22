@@ -1,8 +1,14 @@
 # adc-model
 
 [![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-green?logo=creativecommons&logoColor=white)](https://creativecommons.org/licenses/by/4.0/)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-3776ab.svg)](https://www.python.org/downloads/)
-[![Version](https://img.shields.io/badge/version-0.1.0-blue?logo=semver&logoColor=white)](https://github.com/SJTU-YONGFU-RESEARCH-GRP/adc-model)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-3776ab?logo=python&logoColor=white)](https://www.python.org/downloads/)
+[![Version](https://img.shields.io/badge/version-0.2.0-blue?logo=semver&logoColor=white)](CHANGELOG.md)
+[![Verilog-A](https://img.shields.io/badge/HDL-Verilog--A-00599C)](#supported-adc-architectures)
+[![Architectures](https://img.shields.io/badge/architectures-6-orange)](#supported-adc-architectures)
+[![Simulators](https://img.shields.io/badge/simulators-Python%20%7C%20ngspice%20%7C%20Spectre-blueviolet)](#simulation-engines)
+[![Resolution](https://img.shields.io/badge/resolution-2--20%20bits-informational)](#supported-adc-architectures)
+[![Tests](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)](#development)
+[![Code Style: Ruff](https://img.shields.io/badge/code%20style-ruff-D7FF64?logo=ruff&logoColor=black)](#development)
 
 **adc-model** provides a configurable ADC behavioral model, SPICE testbenches, and analysis scripts for static INL/DNL and dynamic FFT characterization.
 
@@ -279,20 +285,29 @@ Public exports are listed in `adc_model.__all__`.
 
 All engines share the same CLI defaults (`--gain 1.01`, `--offset-v 5e-3`, noise on unless `--ideal`), per-clock sampling aligned with `configurable_adc.va` (`@(cross(clk))`), and the same post-simulation analysis (`compute_inl_dnl`, `compute_dynamic_metrics`). Differences come from **how** each engine produces the waveform CSV, not from different metric formulas.
 
-#### Default-noise batch (representative)
+#### Default-noise batch (`outputs/SUMMARY.md`)
 
 Running `./scripts/run_all_simulations.sh` (output under `outputs/`) with ngspice and Spectre on `PATH` yields:
 
-| Test | Python | ngspice | Spectre |
-| --- | --- | --- | --- |
-| Static max \|DNL\| | 1.000 LSB | 1.000 LSB | 1.000 LSB |
-| Static max \|INL\| | 4.441 LSB | 4.441 LSB | 4.036 LSB |
-| Dynamic SNDR | 58.92 dB | 58.93 dB | 61.10 dB |
-| Dynamic SFDR | 85.66 dB | 85.80 dB | 83.45 dB |
-| Dynamic ENOB | 9.50 bits | 9.50 bits | 9.86 bits |
-| Input tone `Fin` | 0.121704 MHz | same | same |
+| Test | Python | ngspice | Spectre | Max Δ vs Python |
+| --- | ---: | ---: | ---: | ---: |
+| Static max \|INL\| | 4.441 LSB | 4.441 LSB | 4.374 LSB | 1.50% |
+| Static max \|DNL\| | 1.000 LSB | 1.000 LSB | 1.000 LSB | 0.00% |
+| Dynamic SNDR | 58.92 dB | 58.93 dB | 59.09 dB | 0.29% |
+| Dynamic SFDR | 85.66 dB | 85.80 dB | 85.48 dB | 0.21% |
+| Dynamic THD | 79.85 dB | 79.81 dB | 78.77 dB | 1.36% |
+| Dynamic ENOB | 9.50 bits | 9.50 bits | 9.52 bits | 0.30% |
+| Input tone `Fin` | 0.121704 MHz | same | same | — |
 
-`Fin` is the coherent bin default: `997 × fs / 8192` at `fs = 1 MHz`.
+All metrics are within the **2.0% tolerance** vs `python` (`outputs/SUMMARY.md`). `Fin` is the coherent bin default: `997 × fs / 8192` at `fs = 1 MHz`.
+
+##### Default-Noise Static INL / DNL
+
+![Static INL/DNL](outputs/python/inl_dnl.svg)
+
+##### Default-Noise Dynamic Spectrum (FFT)
+
+![Dynamic Spectrum](outputs/python/spectrum.svg)
 
 #### Python and ngspice — near-identical
 
@@ -373,28 +388,46 @@ adc-model/
 ├── README.md
 ├── pyproject.toml
 ├── scripts/
-│   ├── install_python.sh      # Create venv and editable install
+│   ├── install_python.sh          # Create venv and editable install
 │   ├── run_all_simulations.sh     # All engines: static + dynamic (6 runs)
 │   ├── compare_static_engines.py  # Static waveform comparison table
+│   ├── compare_engines.py         # Multi-engine comparison helper
 │   ├── run_analysis.py            # Static + dynamic + SUMMARY.md
-│   ├── run_static.py          # INL/DNL testbench
-│   └── run_dynamic.py         # FFT spectrum testbench
-├── src/adc_model/             # Installable Python package
-│   ├── model.py               # Behavioral ADC (matches Verilog-A)
-│   ├── io.py                  # Clock waveforms and edge-aligned downsampling
-│   ├── static.py              # INL/DNL analysis and plots
-│   ├── static_compare.py      # Multi-engine static comparison (CLI backend)
-│   ├── dynamic.py             # FFT metrics and spectrum plots
-│   ├── spectre_engine.py      # Spectre driver helpers
-│   ├── ngspice_engine.py      # ngspice netlist rendering
-│   └── report.py              # SUMMARY.md generation
+│   ├── run_static.py              # INL/DNL testbench
+│   ├── run_dynamic.py             # FFT spectrum testbench
+│   ├── run_benchmarks.py          # Architecture & 6–20 bit cross-engine benchmark
+│   └── run_verification_matrix.py # 71-case multi-architecture verification matrix
+├── src/adc_model/                 # Installable Python package
+│   ├── model.py                   # Behavioral Nyquist ADC (matches Verilog-A)
+│   ├── sar.py                     # SAR ADC (CDAC capacitor mismatch)
+│   ├── pipeline.py                # Pipelined ADC (stage gain error / sub-DAC)
+│   ├── flash.py                   # Flash ADC (resistor ladder / comparator offset)
+│   ├── sigma_delta.py             # Oversampling ΔΣ ADC (1st/2nd-order noise shaping)
+│   ├── lc_adc.py                  # Level-Crossing (LC) asynchronous ADC
+│   ├── config.py                  # Shared dataclasses and defaults
+│   ├── noise.py                   # Thermal, jitter, nonlinearity, DNL helpers
+│   ├── io.py                      # Clock waveforms and edge-aligned downsampling
+│   ├── static.py                  # INL/DNL analysis and plots
+│   ├── static_compare.py          # Multi-engine static comparison (CLI backend)
+│   ├── dynamic.py                 # FFT metrics and spectrum plots
+│   ├── engine_compare.py          # Cross-engine parity helpers
+│   ├── benchmarks.py              # Architecture & bit-sweep benchmark runner
+│   ├── verification_matrix.py     # Verification matrix generator
+│   ├── batch_metrics.py           # Batch summary aggregation
+│   ├── spectre_engine.py          # Spectre driver helpers
+│   ├── ngspice_engine.py          # ngspice netlist rendering
+│   └── report.py                  # SUMMARY.md generation
 ├── testbench/
-│   ├── spectre/               # Spectre netlists (.scs)
-│   └── ngspice/               # ngspice netlists (.cir)
+│   ├── spectre/                   # Spectre netlists (.scs)
+│   └── ngspice/                   # ngspice netlists (.cir)
 ├── veriloga/
-│   ├── configurable_adc.va    # Reference Verilog-A model
-│   └── ti_channel_adc.va
-└── tests/                     # pytest suite
+│   ├── configurable_adc.va        # Generic Nyquist Verilog-A model
+│   ├── sar_adc.va                 # SAR ADC Verilog-A model
+│   ├── pipeline_adc.va            # Pipelined ADC Verilog-A model
+│   ├── flash_adc.va               # Flash ADC Verilog-A model
+│   ├── sigma_delta_adc.va         # ΔΣ ADC Verilog-A model
+│   └── lc_adc.va                  # Level-Crossing ADC Verilog-A model
+└── tests/                         # pytest suite
 ```
 
 Simulation outputs (CSV waveforms, SVG figures, logs, rendered netlists) are written to `--output-dir` and are gitignored under `outputs/`. Spectre AHDL debris (`status`, `*.ahdlSimDB/` in the repo root) is listed in `.gitignore` and cleaned when using the Python Spectre driver.
@@ -422,18 +455,46 @@ Install without dev dependencies:
 | **Pipelined (Nyquist)** | [`src/adc_model/pipeline.py`](src/adc_model/pipeline.py) | [`veriloga/pipeline_adc.va`](veriloga/pipeline_adc.va) | Both | Multi-stage residue amplifier gain error (`stage_gain_error_sigma`), sub-DAC mismatch (4–20 bits) |
 | **Flash (Nyquist)** | [`src/adc_model/flash.py`](src/adc_model/flash.py) | [`veriloga/flash_adc.va`](veriloga/flash_adc.va) | Both | Resistor-ladder mismatch (`resistor_mismatch_sigma`), comparator offset (`comparator_offset_sigma_lsb`), ones-counter encoding (2–12 bits) |
 | **Oversampling ΔΣ** | [`src/adc_model/sigma_delta.py`](src/adc_model/sigma_delta.py) | [`veriloga/sigma_delta_adc.va`](veriloga/sigma_delta_adc.va) | Spectre | 1st/2nd-order discrete-time noise shaping, OSR in-band SNDR, `sinc` decimation |
+| **Level-Crossing (LC)** | [`src/adc_model/lc_adc.py`](src/adc_model/lc_adc.py) | [`veriloga/lc_adc.va`](veriloga/lc_adc.va) | Python / Spectre | Asynchronous event-driven conversion, feedback DAC mismatch & settling, hysteresis, loop delay, timer LSB quantization (2–12 bits) |
 
 ## Multi-Architecture Benchmarks & Verification Matrix
 
 ### 1. Architecture & 6–20 Bit Cross-Engine Benchmark
 
-Compares Nyquist, SAR, Pipelined, and Oversampling ΔΣ (OSR sweep) and sweeps **6, 8, 10, 12, 14, 16, 18, 20 bits** under **ideal** and **non-ideal** conditions across **Python**, **ngspice**, and **Cadence Spectre** (see [`outputs/benchmarks/BENCHMARK.md`](outputs/benchmarks/BENCHMARK.md)):
+Compares Nyquist, SAR, Pipelined, Flash, LC-ADC, and Oversampling ΔΣ (OSR sweep) and sweeps **6, 8, 10, 12, 14, 16, 18, 20 bits** under **ideal** and **non-ideal** conditions (full report: [`outputs/benchmarks/BENCHMARK.md`](outputs/benchmarks/BENCHMARK.md)):
 
 ```bash
 PYTHONPATH=src python3.12 scripts/run_benchmarks.py --output-dir outputs/benchmarks
 ```
 
+#### Dynamic & Static Summary (All Architectures)
+
+| Architecture | Category | SNDR (dB) | SFDR (dB) | ENOB (bits) | Max \|DNL\| (LSB) | Max \|INL\| (LSB) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Nyquist (10b) | Nyquist | 60.39 | 78.29 | 9.74 | 0.497 | 0.636 |
+| SAR (10b, 3% mismatch) | Nyquist SAR | 59.59 | 73.39 | 9.61 | 0.563 | 1.259 |
+| Pipelined (10b, 1% gain err) | Nyquist Pipelined | 50.96 | 56.58 | 8.17 | 3.991 | 4.366 |
+| Flash (8b, 0.25 LSB comp σ) | Nyquist Flash | 47.74 | 65.69 | 7.64 | 0.986 | 1.208 |
+| LC-ADC (8b, non-ideal) | Event-Driven LC | 42.92 | 60.30 | 6.84 | 2.244 | 2.196 |
+| ΔΣ 1st-Order (OSR=64) | Oversampling | 46.68 | 56.86 | 7.46 | — | — |
+| ΔΣ 2nd-Order (OSR=64) | Oversampling | 70.27 | 80.85 | 11.38 | — | — |
+
+#### 6–20 Bit Resolution Sweep (`python` vs `ngspice`)
+
+| Bits | Ideal SNDR (dB) | Ideal ENOB | Non-Ideal SNDR (dB) | Non-Ideal ENOB | Max \|ΔSNDR\| vs Python |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 6 | 37.48 | 5.93 | 37.47 | 5.93 | 0.000 dB |
+| 8 | 49.43 | 7.92 | 49.16 | 7.87 | 0.000 dB |
+| 10 | 61.39 | 9.91 | 58.98 | 9.51 | 0.000 dB |
+| 12 | 73.81 | 11.97 | 62.35 | 10.07 | 0.000 dB |
+| 14 | 85.54 | 13.92 | 62.62 | 10.11 | 0.003 dB |
+| 16 | 97.60 | 15.92 | 62.63 | 10.11 | 0.003 dB |
+| 18 | 109.60 | 17.91 | 62.63 | 10.11 | 0.000 dB |
+| 20 | 121.79 | 19.94 | 62.63 | 10.11 | 0.000 dB |
+
 ![Architecture Comparison](outputs/benchmarks/architecture_comparison.svg)
+
+![Static Linearity Comparison](outputs/benchmarks/linearity_comparison.svg)
 
 ![Oversampling Ratio Sweep](outputs/benchmarks/osr_sweep.svg)
 
@@ -441,13 +502,24 @@ PYTHONPATH=src python3.12 scripts/run_benchmarks.py --output-dir outputs/benchma
 
 ![Cross-Engine Parity](outputs/benchmarks/engine_cross_benchmark.svg)
 
-### 2. 71-Case Verification Matrix
+### 2. 77-Case Verification Matrix (**77/77 Passed**)
 
-Validates Nyquist, SAR, Pipelined (6–20 bits), Flash (6–12 bits), and ΔΣ (OSR = 32 / 64 / 128, 1-bit & 3-bit quantizers) across `ideal` vs `non_ideal` conditions in [`outputs/matrix/VERIFICATION_MATRIX.md`](outputs/matrix/VERIFICATION_MATRIX.md):
+Validates Nyquist, SAR, Pipelined (6–20 bits), Flash (6–12 bits), LC-ADC (6–10 bits), and ΔΣ (Order-1 & Order-2, OSR = 32 / 64 / 128, 1-bit & 3-bit quantizers) across `ideal` vs `non_ideal` conditions (full table: [`outputs/matrix/VERIFICATION_MATRIX.md`](outputs/matrix/VERIFICATION_MATRIX.md)):
 
 ```bash
 PYTHONPATH=src python3.12 scripts/run_verification_matrix.py --output-dir outputs/matrix
 ```
+
+| Architecture | Sweep | Ideal SNDR (dB) | Non-Ideal SNDR (dB) | Status |
+| --- | --- | --- | --- | :---: |
+| **Nyquist** | 6–20 bits | 37.48 → 121.79 (ENOB 5.93 → 19.94) | 37.08 → 62.63 (ENOB 5.87 → 10.11) | **16/16 PASS** |
+| **SAR** | 6–20 bits | 37.78 → 122.00 (ENOB 5.98 → 19.97) | 37.77 → 62.90 (ENOB 5.98 → 10.16) | **16/16 PASS** |
+| **Pipelined** | 6–20 bits | 37.78 → 122.00 (ENOB 5.98 → 19.97) | 37.42 → 52.83 (ENOB 5.92 → 8.48) | **16/16 PASS** |
+| **Flash** | 6–12 bits | 37.78 → 74.11 (ENOB 5.98 → 12.02) | 35.57 → 62.40 (ENOB 5.62 → 10.07) | **8/8 PASS** |
+| **LC-ADC** | 6–10 bits | 36.22 → 61.76 (ENOB 5.72 → 9.97) | 31.86 → 55.84 (ENOB 5.00 → 8.98) | **6/6 PASS** |
+| **ΔΣ Order-1 (1b)** | OSR 32/64/128 | 38.82 / 46.68 / 55.97 | 39.28 / 46.91 / 55.91 | **6/6 PASS** |
+| **ΔΣ Order-2 (1b)** | OSR 32/64/128 | 55.21 / 70.27 / 85.37 | 55.42 / 67.71 / 73.35 | **6/6 PASS** |
+| **ΔΣ Order-2 (3b)** | OSR 32/64/128 | 76.20 / 91.14 / 103.97 | — | **3/3 PASS** |
 
 ![Resolution Scaling](outputs/matrix/resolution_scaling.svg)
 
@@ -456,5 +528,7 @@ PYTHONPATH=src python3.12 scripts/run_verification_matrix.py --output-dir output
 ## License
 
 Licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). See [LICENSE](LICENSE).
+
+Copyright (c) 2026 SJTU-YONGFU-RESEARCH-GRP.
 
 Third-party tools (Cadence Spectre, ngspice) are subject to their own license terms.
