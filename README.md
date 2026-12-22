@@ -20,6 +20,7 @@
 
 ## Table of contents
 
+- [Why this model?](#why-this-model)
 - [Model reference](#model-reference)
 - [Features](#features)
 - [Requirements](#requirements)
@@ -37,6 +38,15 @@
 - [Project layout](#project-layout)
 - [Development](#development)
 - [License](#license)
+
+## Why this model?
+
+Transistor-level transient verification of an ADC (thousands of coherent FFT samples and full-code ramp histograms across 6–20 bits) is often too slow for architectural exploration or system-level optimization. **`adc-model`** provides a fast, physically grounded behavioral layer that bridges algorithm design and circuit sign-off:
+
+- **Higher-level system modeling:** Drop calibrated ADCs directly into sensor-to-DSP/ML, biomedical, and wireless signal-chain simulations with realistic quantization, noise, jitter, and distortion — in milliseconds instead of hours.
+- **Signal-chain co-design & budgeting:** Jointly trade ADC resolution, sampling rate, thermal noise, aperture jitter, nonlinearity (`A2`/`A3`), and mismatch against front-end op-amp bandwidth/noise, anti-aliasing filters, and power supply rejection.
+- **Architecture exploration:** Compare six distinct topologies (**Generic Nyquist, SAR, Pipelined, Flash, ΔΣ, and event-driven Level-Crossing**) under one consistent metric harness (`SNDR`, `SFDR`, `THD`, `ENOB`, `INL`, `DNL`).
+- **Python-to-SPICE continuity:** Reuse the same configuration parameters across Python, ngspice, and Cadence Spectre (Verilog-A) with automated cross-engine parity checks so system-level assumptions stay anchored to circuit sign-off.
 
 ## Model reference
 
