@@ -1,0 +1,124 @@
+// Companion digital bus interface for configurable_adc.va (AD7667-compatible).
+// Supports both:
+//   - Parallel readout (ser_par = LOW, cs_n = LOW, rd_n = LOW) -> d[15:0]
+//   - Serial SPI-style MSB-first readout (ser_par = HIGH, cs_n = LOW, sclk) -> dout_ser
+// Plus CNVST -> BUSY conversion handshake and OB/2C (straight binary / 2's complement).
+// Kept separate from configurable_adc.va to preserve full backwards compatibility
+// with existing 5-port (vin, clk, v_code, vdd, vss) netlists and testbenches.
+
+`include "constants.vams"
+`include "disciplines.vams"
+
+module adc_digital_interface(
+    v_code, cnvst, cs_n, rd_n, sclk, ser_par, ob_2c,
+    busy, dout_ser, d, vdd, ovdd, vss
+);
+
+    input v_code, cnvst, cs_n, rd_n, sclk, ser_par, ob_2c, vdd, ovdd, vss;
+    output busy, dout_ser;
+    output [15:0] d;
+    electrical v_code, cnvst, cs_n, rd_n, sclk, ser_par, ob_2c, vdd, ovdd, vss;
+    electrical busy, dout_ser;
+    electrical [15:0] d;
+
+    parameter integer BITS = 16 from [4:16];
+    parameter real VREFP = 2.5;
+    parameter real VREFN = 0.0;
+    parameter real T_CONV_S = 750.0e-9;     // Conversion time (BUSY high duration)
+    parameter real T_DATA_DELAY_S = 5.0e-9; // Output valid delay
+    parameter real TR = 1.0e-9;
+    parameter real TF = 1.0e-9;
+
+    real vth_in;
+    real v_ovdd;
+    real v_vss;
+    real fs_range;
+    real lsb;
+    integer max_code;
+    integer raw_code;
+    integer out_code;
+    integer bit_idx;
+    integer busy_flag;
+    integer ser_bit;
+    integer par_bit[0:15];
+    real t_conv_end;
+    genvar g;
+
+    analog begin
+        @(initial_step) begin
+            max_code = (1 << BITS) - 1;
+            fs_range = VREFP - VREFN;
+            lsb = fs_range / max_code;
+            raw_code = 0;
+            out_code = 0;
+            bit_idx = BITS - 1;
+            busy_flag = 0;
+            ser_bit = 0;
+            t_conv_end = -1.0;
+            for (g = 0; g < 16; g = g + 1)
+                par_bit[g] = 0;
+        end
+
+        vth_in = 0.5 * (V(vdd) + V(vss));
+        v_ovdd = V(ovdd);
+        v_vss = V(vss);
+
+        // CNVST falling edge starts conversion and asserts BUSY
+        @(cross(V(cnvst) - vth_in, -1)) begin
+            busy_flag = 1;
+            t_conv_end = $abstime + T_CONV_S;
+            // Sample and quantize v_code into integer word
+            raw_code = $rtoi(floor((V(v_code) - VREFN) / lsb + 0.5));
+            if (raw_code < 0) raw_code = 0;
+            if (raw_code > max_code) raw_code = max_code;
+            // OB/2C format: HIGH = straight binary, LOW = two's complement (invert MSB)
+            if (V(ob_2c) > vth_in)
+                out_code = raw_code;
+            else
+                out_code = raw_code ^ (1 << (BITS - 1));
+            bit_idx = BITS - 1;
+        end
+
+        // End of conversion timer drops BUSY
+        @(timer(t_conv_end)) begin
+            busy_flag = 0;
+            // Preload MSB for serial readout
+            ser_bit = (out_code >> (BITS - 1)) & 1;
+            for (g = 0; g < 16; g = g + 1) begin
+                if (g < BITS)
+                    par_bit[g] = (out_code >> g) & 1;
+                else
+                    par_bit[g] = 0;
+            end
+        end
+
+        // Serial SPI MSB-first shift on SCLK falling edge when ser_par=HIGH and cs_n=LOW
+        @(cross(V(sclk) - vth_in, -1)) begin
+            if (V(ser_par) > vth_in && V(cs_n) < vth_in && busy_flag == 0) begin
+                if (bit_idx >= 0) begin
+                    ser_bit = (out_code >> bit_idx) & 1;
+                    bit_idx = bit_idx - 1;
+                end else begin
+                    ser_bit = 0;
+                end
+            end
+        end
+
+        // BUSY handshake output
+        V(busy) <+ transition((busy_flag != 0) ? v_ovdd : v_vss, T_DATA_DELAY_S, TR, TF);
+
+        // Serial data output
+        V(dout_ser) <+ transition(
+            (V(ser_par) > vth_in && V(cs_n) < vth_in && ser_bit != 0) ? v_ovdd : v_vss,
+            T_DATA_DELAY_S, TR, TF
+        );
+
+        // Parallel data bus output d[15:0]
+        for (g = 0; g < 16; g = g + 1) begin
+            V(d[g]) <+ transition(
+                (V(ser_par) < vth_in && V(cs_n) < vth_in && V(rd_n) < vth_in && par_bit[g] != 0) ? v_ovdd : v_vss,
+                T_DATA_DELAY_S, TR, TF
+            );
+        end
+    end
+endmodule
