@@ -2,7 +2,7 @@
 
 [![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-green?logo=creativecommons&logoColor=white)](https://creativecommons.org/licenses/by/4.0/)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-3776ab?logo=python&logoColor=white)](https://www.python.org/downloads/)
-[![Version](https://img.shields.io/badge/version-0.2.0-blue?logo=semver&logoColor=white)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.3.1-blue?logo=semver&logoColor=white)](CHANGELOG.md)
 [![Verilog-A](https://img.shields.io/badge/HDL-Verilog--A-00599C)](#supported-adc-architectures)
 [![Architectures](https://img.shields.io/badge/architectures-6-orange)](#supported-adc-architectures)
 [![Simulators](https://img.shields.io/badge/simulators-Python%20%7C%20ngspice%20%7C%20Spectre-blueviolet)](#simulation-engines)
@@ -56,7 +56,8 @@ For signal-chain equations, sampling policies (ideal vs noisy static, dynamic S&
 
 | Area | Description |
 | --- | --- |
-| **Behavioral model** | Python twin of `veriloga/configurable_adc.va` — gain/offset mismatch, thermal noise, aperture jitter, A2/A3 nonlinearity, per-code DNL spread |
+| **Behavioral model** | Python twin of `veriloga/configurable_adc.va` — gain/offset mismatch, thermal noise, aperture jitter, A2/A3 nonlinearity, full 16-bit (`65536`) per-code DNL spread, `BW_3DB_HZ` front-end RC pole, `APERTURE_DELAY_S`, `PSRR_DC_DB`, and `IDD_STATIC_A` / `ENERGY_PER_CONV_J` power scaling |
+| **Digital interface** | Companion `veriloga/adc_digital_interface.va` — `CNVST → BUSY` handshake, `OB/2C` format, 16-bit parallel (`d[15:0]`), and serial SPI MSB-first (`dout_ser`) readout (verified bit-exact `0xA55A == 0xA55A` in Spectre) |
 | **Static testbench** | Slow ramp stimulus, histogram INL/DNL, SVG plots |
 | **Dynamic testbench** | Coherent sine capture, FFT metrics (SNDR, SFDR, THD, ENOB, harmonics), spectrum SVG |
 | **Multi-engine** | Run the same testbenches in Python, Cadence Spectre, or ngspice behavioral netlists |
@@ -438,7 +439,8 @@ adc-model/
 │   ├── spectre/                   # Spectre netlists (.scs)
 │   └── ngspice/                   # ngspice netlists (.cir)
 ├── veriloga/
-│   ├── configurable_adc.va        # Generic Nyquist Verilog-A model
+│   ├── configurable_adc.va        # Generic Nyquist Verilog-A model (v0.3.0 extensions)
+│   ├── adc_digital_interface.va   # Companion parallel / serial SPI bus interface (v0.3.1)
 │   ├── sar_adc.va                 # SAR ADC Verilog-A model
 │   ├── pipeline_adc.va            # Pipelined ADC Verilog-A model
 │   ├── flash_adc.va               # Flash ADC Verilog-A model
@@ -467,7 +469,7 @@ Install without dev dependencies:
 
 | Architecture | Model (Python) | Verilog-A | ngspice / Spectre | Key Non-Idealities Modeled |
 | --- | --- | --- | --- | --- |
-| **Generic Nyquist** | [`src/adc_model/model.py`](src/adc_model/model.py) | [`veriloga/configurable_adc.va`](veriloga/configurable_adc.va) | Both | Gain/offset, thermal noise, aperture jitter, A2/A3 nonlinearity, per-code DNL spread (4–20 bits) |
+| **Generic Nyquist** | [`src/adc_model/model.py`](src/adc_model/model.py) | [`veriloga/configurable_adc.va`](veriloga/configurable_adc.va) | Both | Gain/offset, thermal noise, aperture jitter, A2/A3 nonlinearity, 64K-code DNL LUT, `BW_3DB_HZ`, `APERTURE_DELAY_S`, `PSRR_DC_DB`, `IDD`/energy scaling (4–20 bits) |
 | **SAR (Nyquist)** | [`src/adc_model/sar.py`](src/adc_model/sar.py) | [`veriloga/sar_adc.va`](veriloga/sar_adc.va) | Both | Binary-weighted CDAC capacitor mismatch (`cap_mismatch_sigma`), shared analog front-end (4–20 bits) |
 | **Pipelined (Nyquist)** | [`src/adc_model/pipeline.py`](src/adc_model/pipeline.py) | [`veriloga/pipeline_adc.va`](veriloga/pipeline_adc.va) | Both | Multi-stage residue amplifier gain error (`stage_gain_error_sigma`), sub-DAC mismatch (4–20 bits) |
 | **Flash (Nyquist)** | [`src/adc_model/flash.py`](src/adc_model/flash.py) | [`veriloga/flash_adc.va`](veriloga/flash_adc.va) | Both | Resistor-ladder mismatch (`resistor_mismatch_sigma`), comparator offset (`comparator_offset_sigma_lsb`), ones-counter encoding (2–12 bits) |
@@ -541,6 +543,14 @@ PYTHONPATH=src python3.12 scripts/run_verification_matrix.py --output-dir output
 ![Resolution Scaling](outputs/matrix/resolution_scaling.svg)
 
 ![Sigma-Delta Verification Matrix](outputs/matrix/sigma_delta_matrix.svg)
+
+## Hardware Calibration
+
+Calibrated against ADI **AD7667** (`Rev. 0`, 16-bit 1 MSPS PulSAR SAR ADC) in `datasheet-lab/calibrations/ad7667/`:
+- **Ramp transfer (`64` samples, `0 V → 2.5 V`):** `0.001526%` max Python ↔ Spectre error (1 LSB at 16-bit)
+- **Coherent sine FFT (`128` pts, `fIN = 85.9 kHz`):** `0.000000%` bit-exact parity (`SINAD = 97.4 dB` both engines)
+- **Supply power (`1 MSPS`):** `0.000000%` parity (`26 µA` static + `132.87 nJ/conv` → `133 mW @ 1 MSPS`)
+- **Digital readout (`adc_digital_interface.va`):** Parallel `d[15:0]` and serial SPI MSB-first `dout_ser` both verified bit-exact (`0xA55A == 0xA55A`) in Cadence Spectre.
 
 ## License
 
